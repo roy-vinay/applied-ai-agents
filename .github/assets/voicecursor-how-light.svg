@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="230" viewBox="0 0 1200 230" role="img" aria-label="Step 1: click where you want to write, then click the grey circle; it turns red when listening. Step 2: talk; your words appear at your cursor as you say them. Step 3: click again; it goes grey at once.">
+<rect x="0.5" y="0.5" width="359" height="229" rx="14" fill="#F6F8FA" stroke="#D0D7DE"/>
+<circle cx="52" cy="58" r="26" fill="#6B6B6B"/>
+<rect x="46" y="43" width="12" height="20" rx="6" fill="#FFFFFF"/>
+<path d="M41 57 a11 11 0 0 0 22 0" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="52" y1="68" x2="52" y2="73" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+<text x="96" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2" fill="#C2410C">STEP 1</text>
+<text x="96" y="76" font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="700" fill="#1F2328">Click the circle</text>
+<text x="28" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#1F2328">Click where you want to write,</text>
+<text x="28" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#1F2328">then click the grey circle.</text>
+<text x="28" y="178" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#1F2328">It turns red when it's listening.</text>
+<path d="M372 115.0 h36 m-10 -8 l10 8 l-10 8" fill="none" stroke="#C2410C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="420.5" y="0.5" width="359" height="229" rx="14" fill="#F6F8FA" stroke="#D0D7DE"/>
+<circle cx="472" cy="58" r="26" fill="#D93025"/>
+<rect x="466" y="43" width="12" height="20" rx="6" fill="#FFFFFF"/>
+<path d="M461 57 a11 11 0 0 0 22 0" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="472" y1="68" x2="472" y2="73" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+<text x="516" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2" fill="#C2410C">STEP 2</text>
+<text x="516" y="76" font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="700" fill="#1F2328">Talk</text>
+<text x="448" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#1F2328">Your words appear at your</text>
+<text x="448" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#1F2328">cursor as you say them,</text>
+<text x="448" y="178" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#1F2328">in whatever app you're in.</text>
+<path d="M792 115.0 h36 m-10 -8 l10 8 l-10 8" fill="none" stroke="#C2410C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="840.5" y="0.5" width="359" height="229" rx="14" fill="#F6F8FA" stroke="#D0D7DE"/>
+<circle cx="892" cy="58" r="26" fill="#6B6B6B"/>
+<rect x="886" y="43" width="12" height="20" rx="6" fill="#FFFFFF"/>
+<path d="M881 57 a11 11 0 0 0 22 0" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="892" y1="68" x2="892" y2="73" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+<text x="936" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.2" fill="#C2410C">STEP 3</text>
+<text x="936" y="76" font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="700" fill="#1F2328">Click again</text>
+<text x="868" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#1F2328">It goes grey at once. The last</text>
+<text x="868" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#1F2328">word is finished in a moment.</text>
+<text x="868" y="178" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#1F2328">⌘Z undoes it, like typing.</text>
+</svg>

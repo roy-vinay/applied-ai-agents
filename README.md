@@ -81,11 +81,12 @@ measure mitigations one at a time. Every file uses the shared terms in [METHODS.
 
 ## Try the tools
 
-Three free, open-source Mac apps. All are early.
+Four free, open-source Mac apps. All are early.
 
 <a href="tools/tech60"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/card-tech60-dark.svg"><img src=".github/assets/card-tech60-light.svg" width="49%" alt="Tech60: a tech news front page for the Mac desktop. Summaries must pass checks against the source."></picture></a>
 <a href="https://github.com/roy-vinay/mdeditdiff"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/card-mdeditdiff-dark.svg"><img src=".github/assets/card-mdeditdiff-light.svg" width="49%" alt="mdEditDiff: a Markdown editor for people and a change diff for agents. Mac app, CLI, and MCP server."></picture></a>
 <a href="tools/speakernotes"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/card-speakernotes-dark.svg"><img src=".github/assets/card-speakernotes-light.svg" width="49%" alt="SpeakerNotes: speaker notes that float over your slides on Zoom and Meet, and move when your slides move. Hidden even when you share your whole screen."></picture></a>
+<a href="tools/voicecursor"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/card-voicecursor-dark.svg"><img src=".github/assets/card-voicecursor-light.svg" width="49%" alt="VoiceCursor: click a floating circle and talk. Your words appear at your cursor as you say them, in any app. Hidden from screenshots and screen share."></picture></a>
 
 **[Tech60](tools/tech60)**: a tech news front page for the Mac desktop. It shows only stories with signal
 (several outlets, a Techmeme pick, or the company's own post) and gives each a short summary from Apple's
@@ -106,11 +107,12 @@ your slides move, in Keynote, PowerPoint, Google Slides or anything else.
 [Download for Mac](https://github.com/roy-vinay/applied-ai-agents/releases/download/speakernotes-latest/SpeakerNotes-macOS.zip)
 (macOS 13 or later), or [read how it works](tools/speakernotes).
 
-**[VoiceCursor](tools/voicecursor)**: click its floating logo, say what you mean in any order, and it types
-the message you meant at your cursor, in your style and the right tone for the app. A check in code keeps every name, number,
-date and "no" you said. Runs entirely on your Mac.
+**[VoiceCursor](tools/voicecursor)**: click a floating circle and talk, and your words appear at your cursor as you
+say them, in any app. The circle is hidden from screenshots and screen sharing (CI checks this with real captures),
+and everything runs on your Mac. An optional mode rewrites what you said into what you meant, with a check in code
+that keeps every name, number, date and "no".
 [Download for Mac](https://github.com/roy-vinay/applied-ai-agents/releases/download/voicecursor-latest/VoiceCursor-macOS.zip)
-(macOS 14 or later; Intent mode needs macOS 26 with Apple Intelligence), or [read how it works](tools/voicecursor).
+(macOS 14 or later), or [read how it works](tools/voicecursor).
 
 ## Read the decisions and roadmap
 

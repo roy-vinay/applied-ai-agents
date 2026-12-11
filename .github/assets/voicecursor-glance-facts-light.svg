@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="224" viewBox="0 0 480 224" role="img" aria-label="Keeps your facts: Optional rewrite into what you meant. A check in code keeps every name, number, date and &quot;no&quot; you said. A changed fact is never typed.">
+<defs><clipPath id="c-voicecursor-glance-facts-light"><rect x="0.5" y="0.5" width="479.0" height="223.0" rx="14"/></clipPath></defs>
+<rect x="0.5" y="0.5" width="479.0" height="223.0" rx="14" fill="#18202C" stroke="#18202C"/>
+<g clip-path="url(#c-voicecursor-glance-facts-light)"><text x="486" y="268" text-anchor="end" font-family="Georgia, 'Times New Roman', serif" font-size="230" font-weight="700" fill="#222C3B">F</text></g>
+<text x="28" y="56" font-family="Georgia, 'Times New Roman', serif" font-size="29" font-weight="700" fill="#F0F3F6">Keeps your facts</text>
+<text x="28" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#C9D1D9">Optional rewrite into what you meant.</text><text x="28" y="125" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#C9D1D9">A check in code keeps every name,</text><text x="28" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#C9D1D9">number, date and &quot;no&quot; you said.</text>
+<text x="28" y="200" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#FF8A3D">A changed fact is never typed.</text>
+</svg>

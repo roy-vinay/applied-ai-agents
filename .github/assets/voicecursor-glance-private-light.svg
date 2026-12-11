@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="224" viewBox="0 0 480 224" role="img" aria-label="Hidden from capture: The circle stays out of screenshots, recordings and screen sharing. Only you see it. Checked in CI on every change.">
+<defs><clipPath id="c-voicecursor-glance-private-light"><rect x="0.5" y="0.5" width="479.0" height="223.0" rx="14"/></clipPath></defs>
+<rect x="0.5" y="0.5" width="479.0" height="223.0" rx="14" fill="#18202C" stroke="#18202C"/>
+<g clip-path="url(#c-voicecursor-glance-private-light)"><text x="486" y="268" text-anchor="end" font-family="Georgia, 'Times New Roman', serif" font-size="230" font-weight="700" fill="#222C3B">H</text></g>
+<text x="28" y="56" font-family="Georgia, 'Times New Roman', serif" font-size="29" font-weight="700" fill="#F0F3F6">Hidden from capture</text>
+<text x="28" y="100" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#C9D1D9">The circle stays out of screenshots,</text><text x="28" y="125" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#C9D1D9">recordings and screen sharing.</text><text x="28" y="150" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" fill="#C9D1D9">Only you see it.</text>
+<text x="28" y="200" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#FF8A3D">Checked in CI on every change.</text>
+</svg>
