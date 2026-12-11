@@ -24,6 +24,8 @@ final class FloatingLogo {
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: size, height: size),
                         styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
         panel.level = .floating
+        // Only you see it: left out of screenshots, screen recordings and screen sharing.
+        panel.sharingType = ProcessInfo.processInfo.environment["VOICECURSOR_SHAREABLE"] == "1" ? .readOnly : .none
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true

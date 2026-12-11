@@ -14,6 +14,14 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let pasteView = NSTextView()
     private let pasteCategory = NSPopUpButton()
     private let dictionaryView = NSTextView()
+    private let languagePopup = NSPopUpButton()
+    private let languages: [(String, String)] = [
+        ("Automatic (my Mac's language)", ""),
+        ("English (India): English with Hindi words mixed in", "en-IN"),
+        ("Hindi (written in Devanagari)", "hi-IN"),
+        ("English (US)", "en-US"),
+        ("English (UK)", "en-GB"),
+    ]
     private let rewriteBox = NSButton(checkboxWithTitle: "When I stop, rewrite my words in place into what I meant",
                                       target: nil, action: nil)
     private let previewBox = NSButton(checkboxWithTitle: "Show the draft before typing it (off: types straight at your cursor)",
@@ -83,6 +91,10 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let views: [NSView] = [
             intro,
             heading("Permissions"), permissionsLabel, row([askAccessibility, openAccessibility, askMic]),
+            heading("Speech language"),
+            label("Apple's speech models listen in one language at a time. For Hinglish, English (India) keeps Hindi "
+                  + "words you mix into English sentences; Hindi writes everything in Devanagari.", size: 12),
+            languagePopup,
             heading("Drafting"), modelLabel, rewriteBox, previewBox,
             heading("Your name"), nameField,
             heading("Your writing style"),
@@ -116,6 +128,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         previewBox.state = UserDefaults.standard.bool(forKey: "previewFirst") ? .on : .off
         previewBox.target = self
         previewBox.action = #selector(togglePreview)
+        for (title, _) in languages { languagePopup.addItem(withTitle: title) }
+        let chosen = UserDefaults.standard.string(forKey: "speechLocale") ?? ""
+        languagePopup.selectItem(at: languages.firstIndex { $0.1 == chosen } ?? 0)
+        languagePopup.target = self
+        languagePopup.action = #selector(chooseLanguage)
         rewriteBox.state = UserDefaults.standard.bool(forKey: "rewriteAfterStop") ? .on : .off
         rewriteBox.target = self
         rewriteBox.action = #selector(toggleRewrite)
@@ -142,6 +159,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     }
 
     // MARK: Actions
+
+    @objc private func chooseLanguage() {
+        let index = max(0, languagePopup.indexOfSelectedItem)
+        UserDefaults.standard.set(languages[index].1, forKey: "speechLocale")
+    }
 
     @objc private func toggleRewrite() {
         UserDefaults.standard.set(rewriteBox.state == .on, forKey: "rewriteAfterStop")

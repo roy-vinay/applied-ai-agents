@@ -52,6 +52,24 @@ jobs:
           PID=$!
           sleep 8
           if kill -0 $PID 2>/dev/null; then echo "App is running"; kill $PID; else echo "::error title=Launch failed::The app exited within 8 seconds"; exit 1; fi
+      - name: The logo stays out of screenshots and screen sharing
+        run: |
+          APP=./build/VoiceCursor.app/Contents/MacOS/VoiceCursor
+          defaults write io.github.roy-vinay.voicecursor setUpOnce -bool true
+          defaults write io.github.roy-vinay.voicecursor logoOrigin -string "{300, 300}"
+          H=$(swift -e 'import AppKit; print(Int(NSScreen.screens[0].frame.height))')
+          Y=$((H - 300 - 52))
+          shot() { screencapture -x -R "300,$Y,52,52" "$1.png"; sips -s format bmp "$1.png" --out "$1.bmp" >/dev/null; }
+          shot before
+          VOICECURSOR_SHAREABLE=1 $APP & PID=$!; sleep 8; shot capturable; kill $PID; sleep 3
+          $APP & PID=$!; sleep 8; shot hidden; kill $PID
+          if cmp -s before.bmp capturable.bmp; then
+            echo "::error title=Capture test::the logo didn't show even when made capturable, so this test can't tell"; exit 1
+          fi
+          if ! cmp -s before.bmp hidden.bmp; then
+            echo "::error title=Hidden from capture::the logo appeared in a screenshot"; exit 1
+          fi
+          echo "The logo is visible when capturable and absent from screenshots otherwise."
       - name: The packaged app's fact check and Literal mode
         run: |
           APP=./build/VoiceCursor.app/Contents/MacOS/VoiceCursor
