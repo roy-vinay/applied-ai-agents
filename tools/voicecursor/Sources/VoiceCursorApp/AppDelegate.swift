@@ -16,6 +16,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         didSet { updateLogo() }
     }
     private var revising = false
+    /// True once the microphone is really live, which is when the logo turns red.
+    private var micLive = false {
+        didSet { updateLogo() }
+    }
 
     private var focus: FocusContext?
     private var transcript = ""
@@ -50,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func updateLogo() {
         guard let logo else { return }
         switch phase {
-        case .listening: logo.state = .listening
+        case .listening: logo.state = micLive ? .listening : .working
         case .drafting: logo.state = .working
         case .idle, .preview: logo.state = AXIsProcessTrusted() ? .idle : .needsAccess
         }
@@ -134,6 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func startListening() {
+        micLive = false
         phase = .listening
         listener.hints = store.dictionary.terms
         let status = revising ? "Listening for your change… click the logo when you're done" : "Listening… click the logo when you're done"
@@ -150,6 +155,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self, self.phase == .listening, showWindow else { return }
             self.panel.show(status: status, body: text, actions: [stop, cancel], near: self.anchor)
         }
+        listener.onStarted = { [weak self] in
+            guard let self, self.phase == .listening else { return }
+            self.micLive = true
+        }
+        listener.onStatus = { [weak self] note in
+            guard let self else { return }
+            self.panel.show(status: note, body: "", near: self.anchorNearLogo)
+            self.panel.hide(after: 20)
+        }
         listener.start { [weak self] problem in
             guard let self else { return }
             self.phase = .idle
@@ -161,12 +175,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func stopListening() {
         guard phase == .listening else { return }
+        micLive = false
         phase = .drafting
         listener.stop { [weak self] heard in self?.heard(heard) }
     }
 
     private func cancelListening() {
         guard phase == .listening else { return }
+        micLive = false
         let wasRevising = revising
         listener.stop { _ in }
         if wasRevising {

@@ -8,6 +8,14 @@ final class Listener {
     var onPartial: ((String) -> Void)?
     /// Names and jargon from the dictionary, to help the recognizer.
     var hints: [String] = []
+    /// Called on the main thread once the microphone is really live, so the logo turns red only then.
+    var onStarted: (() -> Void)?
+    /// Progress notes, such as a first-time model download.
+    var onStatus: ((String) -> Void)?
+
+    /// The newer transcriber on macOS 26 (an AnalyzerSession), or nil when the older one is in use.
+    private var modern: AnyObject?
+    private var modernStart: Task<Void, Never>?
 
     private let engine = AVAudioEngine()
     private var recognizer: SFSpeechRecognizer?
@@ -44,14 +52,54 @@ final class Listener {
         latest = ""
         Listener.requestPermissions { issue in
             if let issue { problem(issue); return }
-            guard self.wantsToListen else { return } // the key was let go before permission came back
-            if let issue = self.begin() { problem(issue) }
+            guard self.wantsToListen else { return } // stopped before permission came back
+            if #available(macOS 26.0, *) {
+                self.startModern(problem: problem)
+                return
+            }
+            if let issue = self.begin() { problem(issue) } else { self.onStarted?() }
+        }
+    }
+
+    @available(macOS 26.0, *)
+    private func startModern(problem: @escaping (String) -> Void) {
+        let session = AnalyzerSession()
+        session.onText = { [weak self] text in
+            self?.latest = text
+            self?.onPartial?(text)
+        }
+        session.onStatus = { [weak self] note in self?.onStatus?(note) }
+        modern = session
+        isListening = true
+        modernStart = Task { @MainActor [weak self] in
+            do {
+                try await session.start()
+                guard let self, self.wantsToListen else { return }
+                self.onStarted?()
+            } catch {
+                guard let self else { return }
+                self.isListening = false
+                self.modern = nil
+                problem("Couldn't start listening: \(error.localizedDescription)")
+            }
         }
     }
 
     /// Stops listening and hands back everything heard, once the recognizer has finished.
     func stop(_ done: @escaping (String) -> Void) {
         wantsToListen = false
+        if #available(macOS 26.0, *), let session = modern as? AnalyzerSession {
+            let starting = modernStart
+            modern = nil
+            modernStart = nil
+            isListening = false
+            Task { @MainActor [weak self] in
+                await starting?.value
+                let text = await session.stop()
+                done(text.isEmpty ? (self?.latest ?? "") : text)
+            }
+            return
+        }
         guard isListening else { done(latest); return }
         isListening = false
         completion = done
@@ -80,6 +128,7 @@ final class Listener {
         request.shouldReportPartialResults = true
         request.requiresOnDeviceRecognition = true
         request.addsPunctuation = true
+        request.taskHint = .dictation
         request.contextualStrings = Array(hints.prefix(100))
         lock.lock()
         self.request = request
