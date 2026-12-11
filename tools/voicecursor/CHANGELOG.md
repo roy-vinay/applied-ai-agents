@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1 (December 2026)
+
+- After the circle goes grey, text already in the field is never retyped. Only a last word or two caught after your click is added at the end, within a second.
+- Fixed words running together where the transcriber's pieces met.
+
 ## 0.9.0 (December 2026)
 
 - Only you see it: the circle and its notes are left out of screenshots, screen recordings and screen sharing. CI checks this with real screen captures.
