@@ -16,8 +16,32 @@ final class Typer {
     func type(_ text: String) {
         guard !text.isEmpty else { return }
         typed += text
+        send(deleting: 0, then: text)
+    }
+
+    /// Makes the field show `text` instead of what was typed so far, with the fewest keystrokes: only the part
+    /// after where the two differ is deleted and retyped. This is how live words change as you keep talking,
+    /// and how your spoken words turn into the draft, in place.
+    func update(to text: String) {
+        let old = typed
+        var oldIndex = old.startIndex, newIndex = text.startIndex
+        var common = 0
+        while oldIndex != old.endIndex, newIndex != text.endIndex, old[oldIndex] == text[newIndex] {
+            common += 1
+            oldIndex = old.index(after: oldIndex)
+            newIndex = text.index(after: newIndex)
+        }
+        let deletes = old.count - common
+        let addition = String(text[newIndex...])
+        guard deletes > 0 || !addition.isEmpty else { return }
+        typed = text
+        send(deleting: deletes, then: addition)
+    }
+
+    private func send(deleting deletes: Int, then text: String) {
         let soft = softReturns
         queue.async {
+            for _ in 0..<deletes { Typer.postKey(51, flags: []) }
             var run: [UInt16] = []
             func flush() {
                 guard !run.isEmpty else { return }
@@ -39,14 +63,7 @@ final class Typer {
     }
 
     /// Deletes everything this typer typed, with one Backspace per character.
-    func takeBack() {
-        let count = typed.count
-        typed = ""
-        guard count > 0 else { return }
-        queue.async {
-            for _ in 0..<count { Typer.postKey(51, flags: []) }
-        }
-    }
+    func takeBack() { update(to: "") }
 
     /// Waits until every queued keystroke has been sent.
     func flushed() async {

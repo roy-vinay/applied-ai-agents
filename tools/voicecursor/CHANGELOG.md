@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 (December 2026)
+
+- Types while you talk. Your words appear at the cursor as you say them, and fix themselves as the transcriber firms them up.
+- When you click to stop, those words turn into the message you meant right there in the field, rewritten in place as the draft is written. Nothing appears somewhere else first.
+- Cancel removes the live words.
+
 ## 0.5.0 (December 2026)
 
 - Types in place, as it writes. The draft streams into your text field a few words at a time, like a chat reply, instead of appearing all at once after a pause.
