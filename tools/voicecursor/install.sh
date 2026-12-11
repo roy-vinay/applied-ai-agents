@@ -32,7 +32,29 @@ if [ "$UPDATING" = 1 ]; then
   echo "Permissions were reset for the new version; VoiceCursor will ask again."
 fi
 xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
+
+# Settings: type straight at the cursor (no preview window), and your name for sign-offs.
+DOMAIN=io.github.roy-vinay.voicecursor
+defaults write "$DOMAIN" previewFirst -bool false
+defaults write "$DOMAIN" setUpOnce -bool true
+if ! defaults read "$DOMAIN" userName >/dev/null 2>&1; then
+  defaults write "$DOMAIN" userName "$(id -F 2>/dev/null || whoami)"
+fi
+
 open "$DEST"
+sleep 2
+
+# macOS doesn't let any script turn on Accessibility; only you can. Open the exact switch.
+open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
 
 VERSION="$(defaults read "$DEST/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "")"
-echo "VoiceCursor $VERSION is installed. Click where you want to write, then click the floating VoiceCursor logo and talk. Drag the logo anywhere."
+cat <<MSG
+
+VoiceCursor $VERSION is installed and running (the grey circle on your screen).
+
+One step left, in the System Settings window that just opened:
+  turn ON VoiceCursor under Accessibility. If it's already listed, switch it off and on again.
+
+The first time you click the circle, allow the microphone and speech recognition when macOS asks.
+Then: click in any text field, click the circle, talk, click it again.
+MSG
