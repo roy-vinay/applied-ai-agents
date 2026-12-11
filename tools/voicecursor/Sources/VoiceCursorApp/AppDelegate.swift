@@ -31,6 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var showingLiteral = false
     private var draftTask: Task<Void, Never>?
     private var accessTimer: Timer?
+    /// Types your words at the cursor while you talk; the draft later replaces them in place.
+    private var liveTyper: Typer?
 
     /// Off by default: the text is typed straight at your cursor. On: the draft is shown first, with buttons.
     private var previewFirst: Bool { UserDefaults.standard.bool(forKey: "previewFirst") }
@@ -145,6 +147,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let stop = PreviewPanel.Action(title: "Done", primary: true) { [weak self] in self?.stopListening() }
         let cancel = PreviewPanel.Action(title: "Cancel") { [weak self] in self?.cancelListening() }
         let showWindow = previewFirst || revising
+        liveTyper = nil
+        if !showWindow, AXIsProcessTrusted(), let focus {
+            bringBack(focus)
+            liveTyper = Typer(softReturns: focus.category == .chat)
+        }
         if showWindow {
             panel.show(status: status, body: revising ? (draft ?? literal) : "", dimBody: revising,
                        actions: [stop, cancel], near: anchor)
@@ -152,7 +159,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             panel.hide() // the logo glows red while it listens; nothing else on screen
         }
         listener.onPartial = { [weak self] text in
-            guard let self, self.phase == .listening, showWindow else { return }
+            guard let self, self.phase == .listening else { return }
+            if let typer = self.liveTyper {
+                // Your words appear at the cursor as you say them.
+                typer.update(to: self.store.dictionary.apply(text))
+                return
+            }
+            guard showWindow else { return }
             self.panel.show(status: status, body: text, actions: [stop, cancel], near: self.anchor)
         }
         listener.onStarted = { [weak self] in
@@ -183,6 +196,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func cancelListening() {
         guard phase == .listening else { return }
         micLive = false
+        liveTyper?.takeBack()
+        liveTyper = nil
         let wasRevising = revising
         listener.stop { _ in }
         if wasRevising {
@@ -197,6 +212,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func heard(_ raw: String) {
         let text = store.dictionary.apply(raw).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
+            liveTyper?.takeBack()
+            liveTyper = nil
             if revising { revising = false; phase = .preview; showPreview(); return }
             phase = .idle
             panel.show(status: "Didn't catch that", body: "Click the logo, speak, then click it again.", tone: .warning,
@@ -362,7 +379,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         bringBack(focus)
-        let typer = Typer(softReturns: focus.category == .chat)
+        let typer = liveTyper ?? Typer(softReturns: focus.category == .chat)
+        liveTyper = nil
         let prompt = DraftPrompt.prompt(transcript: transcript, appName: focus.appName, category: focus.category,
                                         context: focus.contextText)
         let literal = literal
@@ -370,18 +388,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             do {
                 let final = try await Drafter.stream(instructions: instructions, prompt: prompt) { partial in
                     guard !Task.isCancelled else { return }
+                    // Your spoken words turn into the draft in place, as it's written.
                     let visible = DraftPrompt.streamingPrefix(partial)
-                    if visible.count > typer.typed.count, visible.hasPrefix(typer.typed) {
-                        typer.type(String(visible.dropFirst(typer.typed.count)))
-                    }
+                    if !visible.isEmpty { typer.update(to: visible) }
                 }
                 guard !Task.isCancelled else { return }
-                if final.hasPrefix(typer.typed) {
-                    typer.type(String(final.dropFirst(typer.typed.count)))
-                } else {
-                    typer.takeBack()
-                    typer.type(final)
-                }
+                typer.update(to: final)
                 let check = LockedFacts.check(transcript: transcript, draft: final, context: focus.contextText,
                                               allowedNames: names, protectedTerms: terms)
                 await typer.flushed()
@@ -389,15 +401,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.draft = final
                 self.finish()
                 if !check.passed {
-                    typer.takeBack()
-                    typer.type(literal)
+                    typer.update(to: literal)
                     self.note("Typed your exact words instead. The draft changed a fact: "
                               + check.problems.joined(separator: "; "))
                 }
             } catch {
                 guard let self, !Task.isCancelled else { return }
-                typer.takeBack()
-                typer.type(literal)
+                typer.update(to: literal)
                 self.finish()
                 self.note("Couldn't write a draft (\(error.localizedDescription)), so I typed your words.")
             }
@@ -422,7 +432,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !text.isEmpty else { return }
         if AXIsProcessTrusted() {
             bringBack(focus)
-            Typer(softReturns: focus.category == .chat).type(text)
+            let typer = liveTyper ?? Typer(softReturns: focus.category == .chat)
+            liveTyper = nil
+            typer.update(to: text)
             if let note { self.note(note) }
             return
         }
