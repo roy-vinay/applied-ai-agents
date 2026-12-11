@@ -28,6 +28,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var draftTask: Task<Void, Never>?
     private var accessTimer: Timer?
 
+    /// Off by default: the text is typed straight at your cursor. On: the draft is shown first, with buttons.
+    private var previewFirst: Bool { UserDefaults.standard.bool(forKey: "previewFirst") }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         logo = FloatingLogo()
         logo.onClick = { [weak self] in self?.logoClicked() }
@@ -136,10 +139,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let status = revising ? "Listening for your change… click the logo when you're done" : "Listening… click the logo when you're done"
         let stop = PreviewPanel.Action(title: "Done", primary: true) { [weak self] in self?.stopListening() }
         let cancel = PreviewPanel.Action(title: "Cancel") { [weak self] in self?.cancelListening() }
-        panel.show(status: status, body: revising ? (draft ?? literal) : "", dimBody: revising,
-                   actions: [stop, cancel], near: anchor)
+        let showWindow = previewFirst || revising
+        if showWindow {
+            panel.show(status: status, body: revising ? (draft ?? literal) : "", dimBody: revising,
+                       actions: [stop, cancel], near: anchor)
+        } else {
+            panel.hide() // the logo glows red while it listens; nothing else on screen
+        }
         listener.onPartial = { [weak self] text in
-            guard let self, self.phase == .listening else { return }
+            guard let self, self.phase == .listening, showWindow else { return }
             self.panel.show(status: status, body: text, actions: [stop, cancel], near: self.anchor)
         }
         listener.start { [weak self] problem in
@@ -198,8 +206,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let category = focus?.category ?? .other
         showingLiteral = category.startsLiteral || !Drafter.isAvailable
         if showingLiteral {
-            phase = .preview
-            showPreview()
+            if previewFirst {
+                phase = .preview
+                showPreview()
+            } else {
+                typeAtCursor(literal, note: Drafter.unavailableReason.map { "Typed your words, cleaned up. \($0)" })
+            }
         } else {
             makeDraft()
         }
@@ -214,8 +226,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         judgeNote = ""
         let previous = draft
         let revision = revisions.last
-        panel.show(status: revision == nil ? "Writing…" : "Rewriting…", body: previous ?? literal, dimBody: true,
-                   near: anchor)
+        if previewFirst || revision != nil {
+            panel.show(status: revision == nil ? "Writing…" : "Rewriting…", body: previous ?? literal, dimBody: true,
+                       near: anchor)
+        }
         let category = focus.category
         let profile = store.profile
         let instructions = DraftPrompt.instructions(category: category, styleNotes: profile.notes(for: category),
@@ -244,14 +258,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 } catch {
                     guard let self, !Task.isCancelled else { return }
                     self.showingLiteral = true
-                    self.phase = .preview
-                    self.showPreview(note: "Couldn't write a draft (\(error.localizedDescription)). Showing your words.")
+                    if self.previewFirst {
+                        self.phase = .preview
+                        self.showPreview(note: "Couldn't write a draft (\(error.localizedDescription)). Showing your words.")
+                    } else {
+                        self.typeAtCursor(self.literal, note: "Couldn't write a draft (\(error.localizedDescription)), so I typed your words.")
+                    }
                     return
                 }
             }
             guard let self, !Task.isCancelled, let result else { return }
             self.draft = result
             self.check = lastCheck
+            if !self.previewFirst {
+                // Straight to your cursor. A draft that changed your facts is never typed: your own words go in instead.
+                if lastCheck.passed {
+                    self.typeAtCursor(result, note: nil)
+                } else {
+                    self.typeAtCursor(self.literal, note: "Typed your exact words. The draft changed a fact: "
+                              + lastCheck.problems.joined(separator: "; "))
+                }
+                return
+            }
             self.phase = .preview
             self.showPreview()
             if lastCheck.passed { self.runClaimCheck(on: result, said: ([transcript] + self.revisions).joined(separator: " ")) }
@@ -301,6 +329,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             panel.show(status: "Not ready: " + check.problems.joined(separator: "; "), body: draft ?? "",
                        hint: "Click Change it and say it again, or use your exact words.", tone: .warning,
                        actions: [blocked, change, exact, discard], near: anchor)
+        }
+    }
+
+    /// Types text at the cursor right away, with an optional short note by the logo.
+    private func typeAtCursor(_ text: String, note: String?) {
+        guard let focus else { finish(); return }
+        finish()
+        guard !text.isEmpty else { return }
+        if Inserter.insert(text, into: focus.pid) == .copiedOnly {
+            Inserter.askForAccess()
+            panel.show(status: "Copied, but not typed: VoiceCursor needs Accessibility",
+                       body: "Press ⌘V to paste it. Turn VoiceCursor on in System Settings > Privacy & Security > Accessibility so it can type for you.",
+                       tone: .warning, near: anchorNearLogo)
+            panel.hide(after: 8)
+        } else if let note {
+            panel.show(status: note, body: "", tone: .neutral, near: anchorNearLogo)
+            panel.hide(after: 5)
         }
     }
 

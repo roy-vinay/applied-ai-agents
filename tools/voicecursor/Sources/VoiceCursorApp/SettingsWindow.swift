@@ -14,6 +14,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let pasteView = NSTextView()
     private let pasteCategory = NSPopUpButton()
     private let dictionaryView = NSTextView()
+    private let previewBox = NSButton(checkboxWithTitle: "Show the draft before typing it (off: types straight at your cursor)",
+                                      target: nil, action: nil)
 
     init(store: Store) {
         self.store = store
@@ -43,7 +45,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private func build() {
         let intro = label("Put your cursor wherever you want to write, click the floating VoiceCursor logo, and say what you "
                           + "want to write, in any order. Click the logo again when you're done. VoiceCursor writes what you "
-                          + "meant, in your style, and shows it to you first. Click Insert and it's typed at your cursor. "
+                          + "meant, in your style, and types it right where your cursor is. "
                           + "Drag the logo anywhere; right-click it for settings.", size: 13)
 
         let openAccessibility = button("Accessibility settings") {
@@ -79,7 +81,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let views: [NSView] = [
             intro,
             heading("Permissions"), permissionsLabel, row([askAccessibility, openAccessibility, askMic]),
-            heading("Drafting"), modelLabel,
+            heading("Drafting"), modelLabel, previewBox,
             heading("Your name"), nameField,
             heading("Your writing style"),
             label("VoiceCursor learns how you write only from writing you add here. It never watches what you type.", size: 12),
@@ -109,6 +111,9 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         ])
         window?.contentView = content
         dictionaryView.string = store.dictionaryText
+        previewBox.state = UserDefaults.standard.bool(forKey: "previewFirst") ? .on : .off
+        previewBox.target = self
+        previewBox.action = #selector(togglePreview)
         nameField.stringValue = store.userName
     }
 
@@ -132,6 +137,10 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     }
 
     // MARK: Actions
+
+    @objc private func togglePreview() {
+        UserDefaults.standard.set(previewBox.state == .on, forKey: "previewFirst")
+    }
 
     @objc private func saveName() { store.userName = nameField.stringValue }
 

@@ -4,8 +4,8 @@
 
 Put your cursor anywhere you can type: Mail, Slack, a doc, a browser. Click the floating **VoiceCursor logo** and
 talk it through, messy and out of order: *"reply to Priya, thanks for the deck, slide 4 numbers look off, can we talk
-Thursday at 3, keep it short."* Click the logo again, and VoiceCursor writes the message you meant, in your own style and in the
-right tone for the app. You see it first. Click **Insert** and it's typed right at your cursor.
+Thursday at 3, keep it short."* Click the logo again, and the message you meant is typed right where your cursor is,
+in your own style and in the right tone for the app.
 
 Everything runs on your Mac. No account, no subscription, and nothing you say or write leaves the computer.
 Free and MIT-licensed.
@@ -33,15 +33,11 @@ cursor stays exactly where you left it.
 
 1. Click in the field where you want the text.
 2. Click the logo. It glows red while it listens.
-3. Say what you want to write. Click the logo again (or **Done**).
-4. Read the draft, then click a button:
+3. Say what you want to write, then click the logo again. It spins while it writes.
+4. The text is typed at your cursor. Don't like it? ⌘Z in your app undoes it.
 
-| Button | What it does |
-| --- | --- |
-| Insert | Types the draft at your cursor |
-| Change it | Listens again for a change: "warmer", "drop the last line", "make it 4 instead" |
-| My exact words | Switches to Literal mode: what you said, cleaned up |
-| Discard | Throws it away |
+If you'd rather see the draft first, turn on **Show the draft before typing it** in Settings. Then you get
+Insert, Change it, My exact words and Discard buttons.
 
 Right-click the logo for Settings, or to move it back to the side of the screen. An orange dot on the logo means
 Accessibility isn't on yet: without it macOS won't let VoiceCursor type into other apps, so it copies the text and
@@ -57,8 +53,8 @@ Wording is free to change. Facts are not. Before a draft can be inserted, a chec
 - a "no" you said is still a no;
 - the draft didn't add a number, day or name that isn't in what you said or the text around your cursor.
 
-Self-corrections count: "at 2, actually 3" means 3. If the check fails, the panel says what changed
-("3 is missing; Added a number: 4") and Insert is turned off. Click Change it to try again, or My exact words.
+Self-corrections count: "at 2, actually 3" means 3. If the draft changed a fact, it isn't typed. Your own
+words, cleaned up, are typed instead, and a short note by the logo says what the draft got wrong.
 
 If you have [Ollama](https://ollama.com) with `qwen3:8b`, VoiceCursor also asks it whether the draft added a claim,
 reason or promise you didn't make. That's optional, and it runs on your Mac too.
