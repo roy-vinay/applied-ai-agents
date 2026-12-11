@@ -14,6 +14,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let pasteView = NSTextView()
     private let pasteCategory = NSPopUpButton()
     private let dictionaryView = NSTextView()
+    private let rewriteBox = NSButton(checkboxWithTitle: "When I stop, rewrite my words in place into what I meant",
+                                      target: nil, action: nil)
     private let previewBox = NSButton(checkboxWithTitle: "Show the draft before typing it (off: types straight at your cursor)",
                                       target: nil, action: nil)
 
@@ -81,7 +83,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let views: [NSView] = [
             intro,
             heading("Permissions"), permissionsLabel, row([askAccessibility, openAccessibility, askMic]),
-            heading("Drafting"), modelLabel, previewBox,
+            heading("Drafting"), modelLabel, rewriteBox, previewBox,
             heading("Your name"), nameField,
             heading("Your writing style"),
             label("VoiceCursor learns how you write only from writing you add here. It never watches what you type.", size: 12),
@@ -114,6 +116,9 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         previewBox.state = UserDefaults.standard.bool(forKey: "previewFirst") ? .on : .off
         previewBox.target = self
         previewBox.action = #selector(togglePreview)
+        rewriteBox.state = UserDefaults.standard.bool(forKey: "rewriteAfterStop") ? .on : .off
+        rewriteBox.target = self
+        rewriteBox.action = #selector(toggleRewrite)
         nameField.stringValue = store.userName
     }
 
@@ -137,6 +142,10 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     }
 
     // MARK: Actions
+
+    @objc private func toggleRewrite() {
+        UserDefaults.standard.set(rewriteBox.state == .on, forKey: "rewriteAfterStop")
+    }
 
     @objc private func togglePreview() {
         UserDefaults.standard.set(previewBox.state == .on, forKey: "previewFirst")

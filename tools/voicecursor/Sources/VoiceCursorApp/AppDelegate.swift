@@ -36,6 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Off by default: the text is typed straight at your cursor. On: the draft is shown first, with buttons.
     private var previewFirst: Bool { UserDefaults.standard.bool(forKey: "previewFirst") }
+    /// Off by default: the words typed while you talk are kept as they are. On: they're rewritten in place into
+    /// what you meant when you stop.
+    private var rewriteAfterStop: Bool { UserDefaults.standard.bool(forKey: "rewriteAfterStop") }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         logo = FloatingLogo()
@@ -232,6 +235,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
             makeDraft()
+            return
+        }
+        if let typer = liveTyper, !rewriteAfterStop {
+            // Keep what's already in the field. Only the tail changes, if the transcriber firmed up the last words.
+            liveTyper = nil
+            typer.update(to: text)
+            finish()
             return
         }
         transcript = text

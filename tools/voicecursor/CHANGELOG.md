@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 (December 2026)
+
+- What you see while talking is what you keep. Stopping no longer deletes and retypes the text; only the last words change if the transcriber firms them up.
+- Rewriting into "what I meant" after you stop is now a setting (off by default).
+
 ## 0.7.0 (December 2026)
 
 - Less lag while you talk. The transcriber now favors speed, so each word comes as you say it.
