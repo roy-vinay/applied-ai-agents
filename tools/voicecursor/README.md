@@ -34,7 +34,7 @@ cursor stays exactly where you left it.
 1. Click in the field where you want the text.
 2. Click the logo, a grey circle with a microphone. Start talking when it turns red.
 3. Say what you want to write, then click it again. It goes back to grey, with a small spinner while it writes.
-4. The text is typed at your cursor. Don't like it? ⌘Z in your app undoes it.
+4. The text streams in at your cursor as it's written, a few words at a time. Don't like it? ⌘Z in your app undoes it.
 
 If you'd rather see the draft first, turn on **Show the draft before typing it** in Settings. Then you get
 Insert, Change it, My exact words and Discard buttons.

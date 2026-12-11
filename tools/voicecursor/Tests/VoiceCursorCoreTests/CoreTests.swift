@@ -96,6 +96,13 @@ final class DictionaryAndPromptTests: XCTestCase {
         XCTAssertTrue(instructions.contains("sounds good"))
     }
 
+    func testStreamingPrefixWaitsOutWrappers() {
+        XCTAssertEqual(DraftPrompt.streamingPrefix("Here"), "")
+        XCTAssertEqual(DraftPrompt.streamingPrefix("Here's the message: \"Sounds good"), "Sounds go")
+        XCTAssertEqual(DraftPrompt.streamingPrefix("Hi Priya, thanks"), "Hi Priya, than")
+        XCTAssertEqual(DraftPrompt.streamingPrefix("Here's the deck you asked for"), "Here's the deck you asked f")
+    }
+
     func testCleanReplyStripsWrappers() {
         XCTAssertEqual(DraftPrompt.cleanReply("Here is the message: \"Sounds good, see you then.\""), "Sounds good, see you then.")
     }

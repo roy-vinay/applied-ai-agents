@@ -255,6 +255,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let transcript = transcript
         let allRevisions = revisions.isEmpty ? nil : revisions.joined(separator: ". ")
         draftTask?.cancel()
+        if !previewFirst && revision == nil {
+            streamToCursor(instructions: instructions, transcript: transcript, focus: focus, terms: terms, names: names)
+            return
+        }
         draftTask = Task { @MainActor [weak self] in
             var problems: [String] = []
             var result: String?
@@ -348,11 +352,80 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Writes the draft straight into the field, a few words at a time as the model produces them, so you watch
+    /// it appear at your cursor. If the finished draft changed one of your facts, it's taken back and your own
+    /// words are typed instead.
+    private func streamToCursor(instructions: String, transcript: String, focus: FocusContext,
+                                terms: [String], names: [String]) {
+        guard AXIsProcessTrusted() else {
+            typeAtCursor(literal, note: nil) // shows how to turn on Accessibility, and copies the text
+            return
+        }
+        bringBack(focus)
+        let typer = Typer(softReturns: focus.category == .chat)
+        let prompt = DraftPrompt.prompt(transcript: transcript, appName: focus.appName, category: focus.category,
+                                        context: focus.contextText)
+        let literal = literal
+        draftTask = Task { @MainActor [weak self] in
+            do {
+                let final = try await Drafter.stream(instructions: instructions, prompt: prompt) { partial in
+                    guard !Task.isCancelled else { return }
+                    let visible = DraftPrompt.streamingPrefix(partial)
+                    if visible.count > typer.typed.count, visible.hasPrefix(typer.typed) {
+                        typer.type(String(visible.dropFirst(typer.typed.count)))
+                    }
+                }
+                guard !Task.isCancelled else { return }
+                if final.hasPrefix(typer.typed) {
+                    typer.type(String(final.dropFirst(typer.typed.count)))
+                } else {
+                    typer.takeBack()
+                    typer.type(final)
+                }
+                let check = LockedFacts.check(transcript: transcript, draft: final, context: focus.contextText,
+                                              allowedNames: names, protectedTerms: terms)
+                await typer.flushed()
+                guard let self else { return }
+                self.draft = final
+                self.finish()
+                if !check.passed {
+                    typer.takeBack()
+                    typer.type(literal)
+                    self.note("Typed your exact words instead. The draft changed a fact: "
+                              + check.problems.joined(separator: "; "))
+                }
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                typer.takeBack()
+                typer.type(literal)
+                self.finish()
+                self.note("Couldn't write a draft (\(error.localizedDescription)), so I typed your words.")
+            }
+        }
+    }
+
+    private func bringBack(_ focus: FocusContext) {
+        if let app = NSRunningApplication(processIdentifier: focus.pid), !app.isActive {
+            app.activate(options: [])
+        }
+    }
+
+    private func note(_ text: String) {
+        panel.show(status: text, body: "", tone: .neutral, near: anchorNearLogo)
+        panel.hide(after: 6)
+    }
+
     /// Types text at the cursor right away, with an optional short note by the logo.
     private func typeAtCursor(_ text: String, note: String?) {
         guard let focus else { finish(); return }
         finish()
         guard !text.isEmpty else { return }
+        if AXIsProcessTrusted() {
+            bringBack(focus)
+            Typer(softReturns: focus.category == .chat).type(text)
+            if let note { self.note(note) }
+            return
+        }
         if Inserter.insert(text, into: focus.pid) == .copiedOnly {
             Inserter.askForAccess()
             panel.show(status: "Copied, but not typed: VoiceCursor needs Accessibility",

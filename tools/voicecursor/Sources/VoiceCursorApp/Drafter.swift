@@ -45,6 +45,24 @@ enum Drafter {
         #endif
         throw Unavailable(reason: unavailableReason ?? "Intent mode isn't available.")
     }
+
+    /// Like `draft`, but hands over the reply as it is written, so it can be typed while it streams in.
+    static func stream(instructions: String, prompt: String,
+                       onPartial: @escaping @MainActor (String) -> Void) async throws -> String {
+        #if canImport(FoundationModels)
+        if #available(macOS 26.0, *) {
+            if let reason = unavailableReason { throw Unavailable(reason: reason) }
+            let session = LanguageModelSession(instructions: instructions)
+            var latest = ""
+            for try await snapshot in session.streamResponse(to: prompt) {
+                latest = snapshot.content
+                await onPartial(latest)
+            }
+            return DraftPrompt.cleanReply(latest)
+        }
+        #endif
+        throw Unavailable(reason: unavailableReason ?? "Intent mode isn't available.")
+    }
 }
 
 /// The optional second half of the check (PRD Section 5.3): a local model through Ollama asks whether the
