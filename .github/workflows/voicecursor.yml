@@ -56,7 +56,7 @@ jobs:
         run: |
           APP=./build/VoiceCursor.app/Contents/MacOS/VoiceCursor
           defaults write io.github.roy-vinay.voicecursor setUpOnce -bool true
-          defaults write io.github.roy-vinay.voicecursor logoOrigin "{300, 300}"
+          defaults write io.github.roy-vinay.voicecursor logoOrigin -string "{300, 300}"
           H=$(swift -e 'import AppKit; print(Int(NSScreen.screens[0].frame.height))')
           Y=$((H - 300 - 52))
           shot() { screencapture -x -R "300,$Y,52,52" "$1.png"; sips -s format bmp "$1.png" --out "$1.bmp" >/dev/null; }
