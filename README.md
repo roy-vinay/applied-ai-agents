@@ -106,6 +106,12 @@ your slides move, in Keynote, PowerPoint, Google Slides or anything else.
 [Download for Mac](https://github.com/roy-vinay/applied-ai-agents/releases/download/speakernotes-latest/SpeakerNotes-macOS.zip)
 (macOS 13 or later), or [read how it works](tools/speakernotes).
 
+**[VoiceCursor](tools/voicecursor)**: hold a key anywhere you type, say what you mean in any order, and it writes
+the message you meant, in your style and the right tone for the app. A check in code keeps every name, number,
+date and "no" you said. Runs entirely on your Mac.
+[Download for Mac](https://github.com/roy-vinay/applied-ai-agents/releases/download/voicecursor-latest/VoiceCursor-macOS.zip)
+(macOS 14 or later; Intent mode needs macOS 26 with Apple Intelligence), or [read how it works](tools/voicecursor).
+
 ## Read the decisions and roadmap
 
 <a href="https://github.com/roy-vinay/ai-decision-log"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/card-ai-decision-log-dark.svg"><img src=".github/assets/card-ai-decision-log-light.svg" width="49%" alt="AI Decision Log: one-page memos on applied AI product choices."></picture></a>
