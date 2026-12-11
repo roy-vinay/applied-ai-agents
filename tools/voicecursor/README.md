@@ -34,7 +34,7 @@ cursor stays exactly where you left it.
 1. Click in the field where you want the text.
 2. Click the logo, a grey circle with a microphone. Start talking when it turns red.
 3. Talk. Your words appear at your cursor as you say them. Click the circle again when you're done.
-4. Right there in the field, your words turn into the message you meant, rewritten in place as it's written. Don't like it? ⌘Z in your app undoes it.
+4. Click again to stop. What is in the field stays as typed. To have it rewritten into what you meant, turn on "When I stop, rewrite my words in place" in Settings. Don't like it? ⌘Z in your app undoes it.
 
 If you'd rather see the draft first, turn on **Show the draft before typing it** in Settings. Then you get
 Insert, Change it, My exact words and Discard buttons.
