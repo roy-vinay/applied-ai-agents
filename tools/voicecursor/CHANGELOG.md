@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 (December 2026)
+
+- Types straight at your cursor. Click the logo, talk, click it again: the text appears where you were typing. No window, no buttons.
+- The logo glows red while listening and spins while writing.
+- If a draft changed one of your facts, your own words are typed instead, with a short note by the logo saying what changed.
+- Want to see the draft first? Turn on "Show the draft before typing it" in Settings.
+
 ## 0.2.0 (December 2026)
 
 - No more key combination. A floating VoiceCursor logo sits above every window: click it to talk, click again when you're done. Drag it anywhere; it remembers where. Right-click it for settings.
