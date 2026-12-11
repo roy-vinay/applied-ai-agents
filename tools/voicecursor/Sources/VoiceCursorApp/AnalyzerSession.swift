@@ -48,7 +48,8 @@ final class AnalyzerSession {
     }
 
     var text: String {
-        (finalized + " " + volatile).trimmingCharacters(in: .whitespacesAndNewlines)
+        let gap = finalized.isEmpty || finalized.hasSuffix(" ") || volatile.hasPrefix(" ") ? "" : " "
+        return (finalized + gap + volatile).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Everything slow, done before you click: model download and load, audio formats, the microphone graph.
@@ -104,7 +105,9 @@ final class AnalyzerSession {
                     await MainActor.run {
                         guard let self else { return }
                         if isFinal {
-                            self.finalized += piece
+                            let needsSpace = !self.finalized.isEmpty && !self.finalized.hasSuffix(" ")
+                                && !piece.hasPrefix(" ")
+                            self.finalized += (needsSpace ? " " : "") + piece
                             self.volatile = ""
                         } else {
                             self.volatile = piece
@@ -130,8 +133,8 @@ final class AnalyzerSession {
         input?.finish()
         input = nil
         try? await analyzer?.finalizeAndFinishThroughEndOfInput()
-        // The last words arrive just after finishing; wait for them, but never more than 3 seconds.
-        for _ in 0..<30 {
+        // The last words arrive just after finishing; wait for them, but never more than a second.
+        for _ in 0..<10 {
             if await MainActor.run(body: { self.resultsDone }) { break }
             try? await Task.sleep(nanoseconds: 100_000_000)
         }

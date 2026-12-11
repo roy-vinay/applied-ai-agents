@@ -213,7 +213,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     if typer.typed.isEmpty { self.note("Didn't catch that. Click the circle and speak.") }
                     return
                 }
-                typer.update(to: text)
+                // Once the circle is grey, nothing already in the field is touched. If the transcriber caught
+                // a last word or two after the click, they're added at the end; earlier words are never retyped.
+                let shown = typer.typed
+                if text.hasPrefix(shown) {
+                    typer.update(to: text)
+                } else {
+                    let shownWords = shown.split(whereSeparator: \.isWhitespace).count
+                    let finalWords = text.split(whereSeparator: \.isWhitespace)
+                    if finalWords.count > shownWords {
+                        typer.type((shown.isEmpty ? "" : " ") + finalWords[shownWords...].joined(separator: " "))
+                    }
+                }
             }
             return
         }
