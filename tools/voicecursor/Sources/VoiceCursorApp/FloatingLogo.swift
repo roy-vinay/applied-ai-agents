@@ -20,7 +20,7 @@ final class FloatingLogo {
     var frame: NSRect { panel.frame }
 
     init() {
-        let size: CGFloat = 60
+        let size: CGFloat = 52
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: size, height: size),
                         styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
         panel.level = .floating
@@ -73,7 +73,6 @@ private final class LogoView: NSView {
     private var dragged = false
     private var timer: Timer?
     private var phase: CGFloat = 0
-    private lazy var icon: NSImage = NSApp.applicationIconImage
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -116,31 +115,42 @@ private final class LogoView: NSView {
         }
     }
 
+    /// A plain circle with a microphone: grey when it isn't listening, red when it is.
     override func draw(_ dirtyRect: NSRect) {
-        let inset = bounds.insetBy(dx: 6, dy: 6)
-        icon.draw(in: inset.insetBy(dx: -inset.width * 0.1, dy: -inset.height * 0.1))
-        let ringRect = bounds.insetBy(dx: 3, dy: 3)
-        switch state {
-        case .idle:
-            break
-        case .listening:
-            let alpha = 0.55 + 0.45 * sin(phase)
-            NSColor.systemRed.withAlphaComponent(alpha).setStroke()
-            let ring = NSBezierPath(ovalIn: ringRect)
-            ring.lineWidth = 4
-            ring.stroke()
-        case .working:
+        let circleRect = bounds.insetBy(dx: 6, dy: 6)
+        if state == .listening {
+            // A soft pulse around the red circle, so it's obvious the mic is live.
+            let glow = circleRect.insetBy(dx: -4 * (0.5 + 0.5 * sin(phase)), dy: -4 * (0.5 + 0.5 * sin(phase)))
+            NSColor.systemRed.withAlphaComponent(0.25).setFill()
+            NSBezierPath(ovalIn: glow).fill()
+        }
+        let fill: NSColor = state == .listening ? .systemRed : NSColor(white: 0.42, alpha: 0.95)
+        fill.setFill()
+        NSBezierPath(ovalIn: circleRect).fill()
+
+        let config = NSImage.SymbolConfiguration(pointSize: circleRect.width * 0.42, weight: .semibold)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
+        if let mic = NSImage(systemSymbolName: "mic.fill", accessibilityDescription: "VoiceCursor")?
+            .withSymbolConfiguration(config) {
+            let size = mic.size
+            mic.draw(in: NSRect(x: circleRect.midX - size.width / 2, y: circleRect.midY - size.height / 2,
+                                width: size.width, height: size.height))
+        }
+
+        if state == .working {
+            // Writing: a thin white arc going round the grey circle.
             NSColor.white.withAlphaComponent(0.9).setStroke()
-            let center = NSPoint(x: bounds.midX, y: bounds.midY)
             let start = -phase * 180 / .pi * 2
             let arc = NSBezierPath()
-            arc.appendArc(withCenter: center, radius: ringRect.width / 2, startAngle: start, endAngle: start + 100)
-            arc.lineWidth = 4
+            arc.appendArc(withCenter: NSPoint(x: circleRect.midX, y: circleRect.midY), radius: circleRect.width / 2 - 2,
+                          startAngle: start, endAngle: start + 90)
+            arc.lineWidth = 2.5
             arc.lineCapStyle = .round
             arc.stroke()
-        case .needsAccess:
+        }
+        if state == .needsAccess {
             NSColor.systemOrange.setFill()
-            NSBezierPath(ovalIn: NSRect(x: bounds.maxX - 18, y: bounds.maxY - 18, width: 14, height: 14)).fill()
+            NSBezierPath(ovalIn: NSRect(x: circleRect.maxX - 12, y: circleRect.maxY - 12, width: 12, height: 12)).fill()
         }
     }
 }

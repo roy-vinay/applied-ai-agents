@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (December 2026)
+
+- Hears you much better: on macOS 26 it uses Apple's newer on-device transcriber (SpeechAnalyzer), built for long, natural speech. It downloads its model the first time, if needed. Older macOS keeps the dictation recognizer.
+- The last words are no longer cut off when you click to stop: it waits for the transcriber to finish.
+- The logo is a simple circle with a microphone: grey when it isn't listening, red when it is. It turns red only once the microphone is really live, so you know when to start talking.
+
 ## 0.3.0 (December 2026)
 
 - Types straight at your cursor. Click the logo, talk, click it again: the text appears where you were typing. No window, no buttons.
