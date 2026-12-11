@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 (December 2026)
+
+- No more key combination. A floating VoiceCursor logo sits above every window: click it to talk, click again when you're done. Drag it anywhere; it remembers where. Right-click it for settings.
+- The preview has buttons: Insert, Change it, My exact words, Discard. Nothing takes focus from your app, so the text is typed at your cursor.
+- If Accessibility is off, macOS silently blocks typing into other apps. VoiceCursor now asks for it at launch, shows an orange dot on the logo until it's on, and if you insert without it, copies the text and tells you to press ⌘V.
+
 ## 0.1.0 (December 2026)
 
 First build of the v0.1 scope in the PRD (v1.2):

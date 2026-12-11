@@ -1,14 +1,23 @@
 import AppKit
 
-/// The small floating panel near the cursor: what VoiceCursor heard, the draft, and the keys to act on it.
-/// It never takes focus, so the app you're typing in stays in front.
+/// The small floating panel near the cursor: what VoiceCursor heard, the draft, and buttons to act on it.
+/// It never takes focus, so the app you're typing in stays in front and the text lands at your cursor.
 final class PreviewPanel {
     enum Tone { case neutral, good, warning }
+
+    struct Action {
+        let title: String
+        var primary = false
+        var enabled = true
+        let run: () -> Void
+    }
 
     private let panel: NSPanel
     private let status = NSTextField(labelWithString: "")
     private let body = NSTextField(wrappingLabelWithString: "")
     private let hint = NSTextField(labelWithString: "")
+    private let buttons = NSStackView()
+    private var targets: [ClosureTarget] = []
     private let stack: NSStackView
     private var anchor: NSRect?
     private var hideWork: DispatchWorkItem?
@@ -21,6 +30,7 @@ final class PreviewPanel {
         panel.isFloatingPanel = true
         panel.level = .popUpMenu
         panel.hidesOnDeactivate = false
+        panel.becomesKeyOnlyIfNeeded = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -41,7 +51,9 @@ final class PreviewPanel {
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
 
-        stack = NSStackView(views: [status, body, hint])
+        buttons.orientation = .horizontal
+        buttons.spacing = 8
+        stack = NSStackView(views: [status, body, hint, buttons])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
@@ -60,8 +72,8 @@ final class PreviewPanel {
     }
 
     /// Shows or updates the panel. `near` is the caret; the first position sticks until the panel hides.
-    func show(status statusText: String, body bodyText: String, hint hintText: String,
-              tone: Tone = .neutral, dimBody: Bool = false, near caret: NSRect?) {
+    func show(status statusText: String, body bodyText: String, hint hintText: String = "",
+              tone: Tone = .neutral, dimBody: Bool = false, actions: [Action] = [], near caret: NSRect?) {
         hideWork?.cancel()
         status.stringValue = statusText
         switch tone {
@@ -74,6 +86,16 @@ final class PreviewPanel {
         body.textColor = dimBody ? .secondaryLabelColor : .labelColor
         hint.stringValue = hintText
         hint.isHidden = hintText.isEmpty
+        buttons.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        targets = actions.map { ClosureTarget($0.run) }
+        for (action, target) in zip(actions, targets) {
+            let button = FirstClickButton(title: action.title, target: target, action: #selector(ClosureTarget.run))
+            button.bezelStyle = .rounded
+            button.isEnabled = action.enabled
+            if action.primary { button.keyEquivalent = "\r" } // drawn as the default button; the click is what counts
+            buttons.addArrangedSubview(button)
+        }
+        buttons.isHidden = actions.isEmpty
 
         if !panel.isVisible { anchor = caret ?? NSRect(origin: NSEvent.mouseLocation, size: NSSize(width: 1, height: 1)) }
         stack.layoutSubtreeIfNeeded()
@@ -110,4 +132,9 @@ final class PreviewPanel {
         y = min(max(y, visible.minY + 8), visible.maxY - size.height - 8)
         return NSPoint(x: x, y: y)
     }
+}
+
+/// A button that works on the first click, even though the panel never becomes the active window.
+final class FirstClickButton: NSButton {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
