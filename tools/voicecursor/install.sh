@@ -35,4 +35,4 @@ xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
 open "$DEST"
 
 VERSION="$(defaults read "$DEST/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "")"
-echo "VoiceCursor $VERSION is installed. Look for the waveform in the menu bar, then hold Control+Option+Space anywhere you type."
+echo "VoiceCursor $VERSION is installed. Click where you want to write, then click the floating VoiceCursor logo and talk. Drag the logo anywhere."

@@ -41,9 +41,10 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     // MARK: Layout
 
     private func build() {
-        let intro = label("Hold ⌃⌥Space wherever you can type. Say what you want to write, in any order, and let go. "
-                          + "VoiceCursor writes what you meant, in your style, and shows it to you first. "
-                          + "Return inserts it, Tab switches to your exact words, and Esc throws it away.", size: 13)
+        let intro = label("Put your cursor wherever you want to write, click the floating VoiceCursor logo, and say what you "
+                          + "want to write, in any order. Click the logo again when you're done. VoiceCursor writes what you "
+                          + "meant, in your style, and shows it to you first. Click Insert and it's typed at your cursor. "
+                          + "Drag the logo anywhere; right-click it for settings.", size: 13)
 
         let openAccessibility = button("Accessibility settings") {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)

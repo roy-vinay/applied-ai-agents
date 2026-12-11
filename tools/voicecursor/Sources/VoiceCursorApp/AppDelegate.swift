@@ -1,19 +1,20 @@
 import AppKit
 import ApplicationServices
-import Carbon.HIToolbox
 import VoiceCursorCore
 
-/// The whole loop: hold the key and talk, let go, see the draft, insert it or not.
+/// The whole loop: click the floating logo and talk, click again, see the draft, insert it at your cursor.
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let hotKeys = HotKeys()
     private let listener = Listener()
     private let panel = PreviewPanel()
     private let store = Store()
+    private var logo: FloatingLogo!
     private var statusItem: NSStatusItem!
     private var settings: SettingsWindow?
 
     private enum Phase { case idle, listening, drafting, preview }
-    private var phase = Phase.idle
+    private var phase = Phase.idle {
+        didSet { updateLogo() }
+    }
     private var revising = false
 
     private var focus: FocusContext?
@@ -24,35 +25,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var check = FactCheck()
     private var judgeNote = ""
     private var showingLiteral = false
-    private var previewKeys: [UInt32] = []
     private var draftTask: Task<Void, Never>?
-
-    private let talkHint = "⌃⌥Space"
+    private var accessTimer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        logo = FloatingLogo()
+        logo.onClick = { [weak self] in self?.logoClicked() }
+        logo.menu = makeMenu()
         setUpMenuBar()
-        hotKeys.register(keyCode: kVK_Space, modifiers: controlKey | optionKey,
-                         down: { [weak self] in self?.talkPressed() },
-                         up: { [weak self] in self?.talkReleased() })
-        if !AXIsProcessTrusted() || !UserDefaults.standard.bool(forKey: "setUpOnce") {
+        if !AXIsProcessTrusted() { Inserter.askForAccess() }
+        Listener.requestPermissions { _ in }
+        // Watch for Accessibility being turned on, so the logo's warning dot goes away without a restart.
+        accessTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.updateLogo() }
+        updateLogo()
+        if !UserDefaults.standard.bool(forKey: "setUpOnce") {
             UserDefaults.standard.set(true, forKey: "setUpOnce")
             openSettings()
         }
     }
 
-    // MARK: Menu bar
+    private func updateLogo() {
+        guard let logo else { return }
+        switch phase {
+        case .listening: logo.state = .listening
+        case .drafting: logo.state = .working
+        case .idle, .preview: logo.state = AXIsProcessTrusted() ? .idle : .needsAccess
+        }
+    }
+
+    // MARK: Menus
+
+    private func makeMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Click the logo to talk, click again when you're done", action: nil, keyEquivalent: "")
+        menu.addItem(.separator())
+        let settingsItem = menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        let hideItem = menu.addItem(withTitle: "Move the logo back to the side", action: #selector(resetLogo), keyEquivalent: "")
+        hideItem.target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit VoiceCursor", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        return menu
+    }
 
     private func setUpMenuBar() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "VoiceCursor")
-        let menu = NSMenu()
-        menu.addItem(withTitle: "Hold \(talkHint) to talk, let go to see the draft", action: nil, keyEquivalent: "")
-        menu.addItem(.separator())
-        let settingsItem = menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
-        settingsItem.target = self
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit VoiceCursor", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        statusItem.menu = menu
+        statusItem.menu = makeMenu()
     }
 
     @objc private func openSettings() {
@@ -60,11 +79,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings?.present()
     }
 
+    @objc private func resetLogo() {
+        logo.resetPosition()
+    }
+
     // MARK: Talking
 
-    private func talkPressed() {
+    private func logoClicked() {
         switch phase {
         case .idle:
+            guard AXIsProcessTrusted() else { explainAccess(); return }
             focus = FocusContext.capture()
             transcript = ""
             revisions = []
@@ -72,56 +96,96 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             check = FactCheck()
             revising = false
             startListening()
+        case .listening:
+            stopListening()
         case .preview:
-            revising = true
-            removePreviewKeys()
-            startListening()
-        case .listening, .drafting:
-            return // key repeat, or still writing
+            startRevision()
+        case .drafting:
+            return
         }
+    }
+
+    private func explainAccess() {
+        Inserter.askForAccess()
+        panel.show(status: "VoiceCursor needs Accessibility to type at your cursor",
+                   body: "Turn on VoiceCursor in System Settings > Privacy & Security > Accessibility, then click the logo again.",
+                   tone: .warning,
+                   actions: [PreviewPanel.Action(title: "Open Accessibility settings", primary: true) { [weak self] in
+                       NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                       self?.panel.hide()
+                   }, PreviewPanel.Action(title: "Close") { [weak self] in self?.panel.hide() }],
+                   near: anchorNearLogo)
+    }
+
+    /// Where the panel goes when the app doesn't report its caret: next to the logo.
+    private var anchorNearLogo: NSRect {
+        let frame = logo.frame
+        return NSRect(x: frame.minX - 320, y: frame.minY, width: 1, height: frame.height)
+    }
+
+    private var anchor: NSRect { focus?.caretRect ?? anchorNearLogo }
+
+    private func startRevision() {
+        revising = true
+        startListening()
     }
 
     private func startListening() {
         phase = .listening
         listener.hints = store.dictionary.terms
-        let caret = focus?.caretRect
-        let status = revising ? "Listening for your change…" : "Listening…"
-        panel.show(status: status, body: revising ? (draft ?? "") : "", hint: "Let go of \(talkHint) when you're done",
-                   dimBody: revising, near: caret)
+        let status = revising ? "Listening for your change… click the logo when you're done" : "Listening… click the logo when you're done"
+        let stop = PreviewPanel.Action(title: "Done", primary: true) { [weak self] in self?.stopListening() }
+        let cancel = PreviewPanel.Action(title: "Cancel") { [weak self] in self?.cancelListening() }
+        panel.show(status: status, body: revising ? (draft ?? literal) : "", dimBody: revising,
+                   actions: [stop, cancel], near: anchor)
         listener.onPartial = { [weak self] text in
             guard let self, self.phase == .listening else { return }
-            self.panel.show(status: status, body: text, hint: "Let go of \(self.talkHint) when you're done", near: caret)
+            self.panel.show(status: status, body: text, actions: [stop, cancel], near: self.anchor)
         }
         listener.start { [weak self] problem in
             guard let self else { return }
-            self.panel.show(status: "Can't listen", body: problem, hint: "", tone: .warning, near: caret)
             self.phase = .idle
-            self.panel.hide(after: 6)
+            self.panel.show(status: "Can't listen", body: problem, tone: .warning,
+                            actions: [PreviewPanel.Action(title: "Close") { [weak self] in self?.panel.hide() }],
+                            near: self.anchor)
         }
     }
 
-    private func talkReleased() {
+    private func stopListening() {
         guard phase == .listening else { return }
         phase = .drafting
         listener.stop { [weak self] heard in self?.heard(heard) }
     }
 
+    private func cancelListening() {
+        guard phase == .listening else { return }
+        let wasRevising = revising
+        listener.stop { _ in }
+        if wasRevising {
+            revising = false
+            phase = .preview
+            showPreview()
+        } else {
+            finish()
+        }
+    }
+
     private func heard(_ raw: String) {
         let text = store.dictionary.apply(raw).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
-            if revising { phase = .preview; showPreview(); return }
+            if revising { revising = false; phase = .preview; showPreview(); return }
             phase = .idle
-            panel.show(status: "Didn't catch that", body: "", hint: "Hold \(talkHint) and speak, then let go.",
-                       tone: .warning, near: focus?.caretRect)
-            panel.hide(after: 2)
+            panel.show(status: "Didn't catch that", body: "Click the logo, speak, then click it again.", tone: .warning,
+                       near: anchor)
+            panel.hide(after: 2.5)
             return
         }
         if revising {
+            revising = false
             revisions.append(text)
             if showingLiteral && draft == nil {
-                // A change to your exact words: add it on.
-                literal = LiteralCleanup.clean(transcript + " " + text)
                 transcript += " " + text
+                literal = LiteralCleanup.clean(transcript)
                 phase = .preview
                 showPreview()
                 return
@@ -150,8 +214,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         judgeNote = ""
         let previous = draft
         let revision = revisions.last
-        panel.show(status: revision == nil ? "Writing…" : "Rewriting…", body: previous ?? literal, hint: "",
-                   dimBody: true, near: focus.caretRect)
+        panel.show(status: revision == nil ? "Writing…" : "Rewriting…", body: previous ?? literal, dimBody: true,
+                   near: anchor)
         let category = focus.category
         let profile = store.profile
         let instructions = DraftPrompt.instructions(category: category, styleNotes: profile.notes(for: category),
@@ -211,41 +275,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Preview
 
     private func showPreview(note: String? = nil) {
-        addPreviewKeys()
-        let caret = focus?.caretRect
         let app = focus?.appName ?? "this app"
+        let insert = PreviewPanel.Action(title: "Insert", primary: true) { [weak self] in self?.accept() }
+        let change = PreviewPanel.Action(title: "Change it") { [weak self] in self?.startRevision() }
+        let discard = PreviewPanel.Action(title: "Discard") { [weak self] in self?.finish() }
         if showingLiteral || draft == nil {
             let reason = note ?? (Drafter.unavailableReason.map { "Your words, cleaned up. \($0)" }
                                   ?? "Your words, cleaned up, for \(app)")
-            let canDraft = Drafter.isAvailable
-            panel.show(status: reason, body: literal,
-                       hint: "↩ Insert    \(canDraft ? "⇥ Write what I meant    " : "")\(talkHint) Add more    ⎋ Discard",
-                       tone: .neutral, near: caret)
+            var actions = [insert]
+            if Drafter.isAvailable {
+                actions.append(PreviewPanel.Action(title: "Write what I meant") { [weak self] in self?.toggleMode() })
+            }
+            actions.append(PreviewPanel.Action(title: "Add more") { [weak self] in self?.startRevision() })
+            actions.append(discard)
+            panel.show(status: reason, body: literal, actions: actions, near: anchor)
             return
         }
+        let exact = PreviewPanel.Action(title: "My exact words") { [weak self] in self?.toggleMode() }
         if check.passed {
-            panel.show(status: "Draft for \(app) · facts checked\(judgeNote)", body: draft ?? "",
-                       hint: "↩ Insert    \(talkHint) Change it    ⇥ My exact words    ⎋ Discard", tone: .good, near: caret)
+            panel.show(status: "Draft for \(app) · facts checked\(judgeNote)", body: draft ?? "", tone: .good,
+                       actions: [insert, change, exact, discard], near: anchor)
         } else {
+            var blocked = insert
+            blocked.enabled = false
             panel.show(status: "Not ready: " + check.problems.joined(separator: "; "), body: draft ?? "",
-                       hint: "\(talkHint) Try again    ⇥ My exact words    ⎋ Discard", tone: .warning, near: caret)
+                       hint: "Click Change it and say it again, or use your exact words.", tone: .warning,
+                       actions: [blocked, change, exact, discard], near: anchor)
         }
-    }
-
-    private func addPreviewKeys() {
-        guard previewKeys.isEmpty else { return }
-        let keys: [(Int, () -> Void)] = [
-            (kVK_Return, { [weak self] in self?.accept() }),
-            (kVK_ANSI_KeypadEnter, { [weak self] in self?.accept() }),
-            (kVK_Escape, { [weak self] in self?.finish() }),
-            (kVK_Tab, { [weak self] in self?.toggleMode() }),
-        ]
-        previewKeys = keys.compactMap { hotKeys.register(keyCode: $0.0, modifiers: 0, down: $0.1) }
-    }
-
-    private func removePreviewKeys() {
-        previewKeys.forEach(hotKeys.unregister)
-        previewKeys = []
     }
 
     private func accept() {
@@ -259,7 +315,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         finish()
         guard !text.isEmpty else { return }
-        Inserter.insert(text, into: focus.pid)
+        if Inserter.insert(text, into: focus.pid) == .copiedOnly {
+            Inserter.askForAccess()
+            panel.show(status: "Copied, but not typed: VoiceCursor needs Accessibility",
+                       body: "Press ⌘V to paste it now. To have VoiceCursor type at your cursor, turn it on in System Settings > Privacy & Security > Accessibility.",
+                       tone: .warning,
+                       actions: [PreviewPanel.Action(title: "Open Accessibility settings", primary: true) { [weak self] in
+                           NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                           self?.panel.hide()
+                       }, PreviewPanel.Action(title: "Close") { [weak self] in self?.panel.hide() }],
+                       near: anchor)
+        }
     }
 
     private func toggleMode() {
@@ -275,7 +341,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func finish() {
-        removePreviewKeys()
         draftTask?.cancel()
         draftTask = nil
         panel.hide()
