@@ -47,10 +47,33 @@ public enum DraftPrompt {
         return parts.joined(separator: "\n\n")
     }
 
+    static let leads = ["Here is the text:", "Here's the text:", "Here is the message:", "Here's the message:", "Draft:"]
+
+    /// While a reply is still streaming in, the part that is safe to type already: wrappers the model sometimes
+    /// adds ("Here's the message:", an opening quote) are left out, and the last two characters are held back in
+    /// case they turn out to be a closing quote.
+    public static func streamingPrefix(_ partial: String) -> String {
+        var text = Substring(partial)
+        while let first = text.first, first.isWhitespace { text = text.dropFirst() }
+        if text.hasPrefix("<<<") { text = text.dropFirst(3) }
+        let lower = text.lowercased()
+        for lead in leads {
+            let leadLower = lead.lowercased()
+            if lower.hasPrefix(leadLower) {
+                text = text.dropFirst(lead.count)
+                while let first = text.first, first.isWhitespace { text = text.dropFirst() }
+                break
+            }
+            if leadLower.hasPrefix(lower) { return "" } // could still turn into a wrapper; wait
+        }
+        if let first = text.first, first == "\"" || first == "“" { text = text.dropFirst() }
+        return String(text.dropLast(min(2, text.count)))
+    }
+
     /// Strips what models sometimes wrap around the answer.
     public static func cleanReply(_ reply: String) -> String {
         var text = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-        for lead in ["Here is the text:", "Here's the text:", "Here is the message:", "Here's the message:", "Draft:"]
+        for lead in leads
         where text.lowercased().hasPrefix(lead.lowercased()) {
             text = String(text.dropFirst(lead.count)).trimmingCharacters(in: .whitespacesAndNewlines)
         }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (December 2026)
+
+- Types in place, as it writes. The draft streams into your text field a few words at a time, like a chat reply, instead of appearing all at once after a pause.
+- Real keystrokes instead of the clipboard, so your clipboard is left alone. In chat apps, new lines are typed as Shift+Return so nothing is sent early.
+- If the finished draft changed one of your facts, it's taken back and your own words are typed instead, with a note by the logo.
+
 ## 0.4.0 (December 2026)
 
 - Hears you much better: on macOS 26 it uses Apple's newer on-device transcriber (SpeechAnalyzer), built for long, natural speech. It downloads its model the first time, if needed. Older macOS keeps the dictation recognizer.
