@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (December 2026)
+
+- Less lag while you talk. The transcriber now favors speed, so each word comes as you say it.
+- Typing never falls behind: when the transcript changes faster than it can be typed, it skips to the newest version instead of replaying every one, and keystrokes go out about twice as fast.
+- The microphone hands audio to the transcriber four times as often.
+
 ## 0.6.0 (December 2026)
 
 - Types while you talk. Your words appear at the cursor as you say them, and fix themselves as the transcriber firms them up.

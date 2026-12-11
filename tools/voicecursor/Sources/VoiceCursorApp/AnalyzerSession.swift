@@ -36,7 +36,7 @@ final class AnalyzerSession {
             throw Failure(message: "This Mac has no on-device speech model for your language.")
         }
         let transcriber = SpeechTranscriber(locale: locale, transcriptionOptions: [],
-                                            reportingOptions: [.volatileResults], attributeOptions: [])
+                                            reportingOptions: [.volatileResults, .fastResults], attributeOptions: [])
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
             await MainActor.run { self.onStatus?("Downloading the speech model (first time only)…") }
             try await request.downloadAndInstall()
@@ -78,7 +78,7 @@ final class AnalyzerSession {
             throw Failure(message: "Couldn't open the microphone. Check System Settings > Sound > Input.")
         }
         mic.removeTap(onBus: 0)
-        mic.installTap(onBus: 0, bufferSize: 4096, format: micFormat) { buffer, _ in
+        mic.installTap(onBus: 0, bufferSize: 1024, format: micFormat) { buffer, _ in
             guard let converted = AnalyzerSession.convert(buffer, with: converter, to: format) else { return }
             continuation.yield(AnalyzerInput(buffer: converted))
         }
