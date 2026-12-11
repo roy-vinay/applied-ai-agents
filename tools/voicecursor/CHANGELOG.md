@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 (December 2026)
+
+- Only you see it: the circle and its notes are left out of screenshots, screen recordings and screen sharing. CI checks this with real screen captures.
+- Instant start: the speech model loads when the app opens, so a click turns the circle red right away. Audio from the moment you click is kept, so no first word is lost.
+- Instant stop: the circle goes grey the moment you click. The last words are firmed up in the background.
+- Speech language in Settings: English (India) for English with Hindi words mixed in, Hindi in Devanagari, or US and UK English.
+- Permissions survive updates: the installer signs VoiceCursor with a certificate it creates once on your Mac, so Accessibility and the microphone stay allowed. You turn them on once.
+
 ## 0.8.0 (December 2026)
 
 - What you see while talking is what you keep. Stopping no longer deletes and retypes the text; only the last words change if the transcriber firms them up.

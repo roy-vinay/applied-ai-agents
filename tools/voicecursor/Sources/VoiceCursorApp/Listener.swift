@@ -13,9 +13,19 @@ final class Listener {
     /// Progress notes, such as a first-time model download.
     var onStatus: ((String) -> Void)?
 
+    /// The language to listen in, as a locale identifier such as "en-IN" or "hi-IN"; "" means the Mac's language.
+    var localeID = "" {
+        didSet { if localeID != oldValue { dropPrepared(); warmUp() } }
+    }
+
     /// The newer transcriber on macOS 26 (an AnalyzerSession), or nil when the older one is in use.
     private var modern: AnyObject?
     private var modernStart: Task<Void, Never>?
+    /// A session loaded and waiting, so the next click starts instantly.
+    private var prepared: AnyObject?
+    private var preparing: Task<Void, Never>?
+    /// True when the newer transcriber doesn't support the chosen language, so the older one is used.
+    private var useOlderRecognizer = false
 
     private let engine = AVAudioEngine()
     private var recognizer: SFSpeechRecognizer?
@@ -45,39 +55,101 @@ final class Listener {
         }
     }
 
+    static var permissionsGranted: Bool {
+        SFSpeechRecognizer.authorizationStatus() == .authorized
+            && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+    }
+
+    /// Loads the speech model ahead of time, so the next click turns the circle red at once.
+    func warmUp() {
+        guard #available(macOS 26.0, *) else { return }
+        guard prepared == nil, preparing == nil else { return }
+        let id = localeID
+        preparing = Task { @MainActor [weak self] in
+            defer { self?.preparing = nil }
+            guard let locale = await AnalyzerSession.supportedLocale(for: id) else {
+                self?.useOlderRecognizer = true
+                return
+            }
+            let session = AnalyzerSession(locale: locale)
+            session.onStatus = { [weak self] note in self?.onStatus?(note) }
+            do {
+                try await session.prepare()
+                guard let self, self.localeID == id else { session.discard(); return }
+                self.useOlderRecognizer = false
+                self.prepared = session
+            } catch {
+                NSLog("VoiceCursor: couldn't prepare speech: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func dropPrepared() {
+        if #available(macOS 26.0, *) { (prepared as? AnalyzerSession)?.discard() }
+        prepared = nil
+        useOlderRecognizer = false
+    }
+
     /// Starts listening. Calls `problem` on the main thread if it can't.
     func start(problem: @escaping (String) -> Void) {
         guard !isListening else { return }
         wantsToListen = true
         latest = ""
-        Listener.requestPermissions { issue in
-            if let issue { problem(issue); return }
+        let go = {
             guard self.wantsToListen else { return } // stopped before permission came back
-            if #available(macOS 26.0, *) {
+            if #available(macOS 26.0, *), !self.useOlderRecognizer {
                 self.startModern(problem: problem)
                 return
             }
             if let issue = self.begin() { problem(issue) } else { self.onStarted?() }
         }
+        if Listener.permissionsGranted {
+            go() // no round trip to the permission system: start right now
+            return
+        }
+        Listener.requestPermissions { issue in
+            if let issue { problem(issue); return }
+            go()
+        }
     }
 
     @available(macOS 26.0, *)
     private func startModern(problem: @escaping (String) -> Void) {
-        let session = AnalyzerSession()
-        session.onText = { [weak self] text in
-            self?.latest = text
-            self?.onPartial?(text)
-        }
-        session.onStatus = { [weak self] note in self?.onStatus?(note) }
-        modern = session
         isListening = true
+        let id = localeID
         modernStart = Task { @MainActor [weak self] in
+            guard let self else { return }
+            var session = self.prepared as? AnalyzerSession
+            self.prepared = nil
+            if session == nil, let warming = self.preparing {
+                await warming.value
+                session = self.prepared as? AnalyzerSession
+                self.prepared = nil
+            }
             do {
-                try await session.start()
-                guard let self, self.wantsToListen else { return }
-                self.onStarted?()
+                if session == nil {
+                    guard let locale = await AnalyzerSession.supportedLocale(for: id) else {
+                        // The newer transcriber doesn't know this language; use the older one.
+                        self.useOlderRecognizer = true
+                        self.isListening = false
+                        if let issue = self.begin() { problem(issue) } else { self.onStarted?() }
+                        return
+                    }
+                    let fresh = AnalyzerSession(locale: locale)
+                    fresh.onStatus = { [weak self] note in self?.onStatus?(note) }
+                    try await fresh.prepare()
+                    session = fresh
+                }
+                guard let session, self.wantsToListen else { return }
+                session.onText = { [weak self] text in
+                    self?.latest = text
+                    self?.onPartial?(text)
+                }
+                self.modern = session
+                try session.beginAudio()
+                self.onStarted?() // the microphone is live: red now
+                try await session.startAnalyzing()
             } catch {
-                guard let self else { return }
                 self.isListening = false
                 self.modern = nil
                 problem("Couldn't start listening: \(error.localizedDescription)")
@@ -88,15 +160,20 @@ final class Listener {
     /// Stops listening and hands back everything heard, once the recognizer has finished.
     func stop(_ done: @escaping (String) -> Void) {
         wantsToListen = false
-        if #available(macOS 26.0, *), let session = modern as? AnalyzerSession {
+        if #available(macOS 26.0, *), modern != nil || modernStart != nil {
             let starting = modernStart
-            modern = nil
             modernStart = nil
             isListening = false
+            let heardSoFar = latest
             Task { @MainActor [weak self] in
                 await starting?.value
+                guard let self else { return }
+                guard let session = self.modern as? AnalyzerSession else { done(heardSoFar); return }
+                self.modern = nil
+                session.onText = nil // a new session may already be listening; don't mix them up
                 let text = await session.stop()
-                done(text.isEmpty ? (self?.latest ?? "") : text)
+                done(text.isEmpty ? heardSoFar : text)
+                self.warmUp() // get the next one ready
             }
             return
         }
@@ -117,11 +194,12 @@ final class Listener {
     }
 
     private func begin() -> String? {
-        let candidates = [Locale.current, Locale(identifier: "en-US")]
+        let candidates = localeID.isEmpty ? [Locale.current, Locale(identifier: "en-US")] : [Locale(identifier: localeID)]
         let recognizer = candidates.compactMap { SFSpeechRecognizer(locale: $0) }
             .first { $0.supportsOnDeviceRecognition && $0.isAvailable }
         guard let recognizer else {
-            return "macOS has no on-device speech model yet. Turn on Dictation in System Settings > Keyboard, wait a minute for it to download, then try again."
+            let language = localeID.isEmpty ? "your language" : (Locale.current.localizedString(forIdentifier: localeID) ?? localeID)
+            return "macOS has no on-device speech model for \(language) yet. In System Settings > Keyboard > Dictation, turn Dictation on and add \(language), wait a minute for it to download, then try again."
         }
         self.recognizer = recognizer
         let request = SFSpeechAudioBufferRecognitionRequest()

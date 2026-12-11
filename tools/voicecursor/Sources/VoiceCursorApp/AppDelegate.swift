@@ -16,6 +16,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         didSet { updateLogo() }
     }
     private var revising = false
+    /// Counts listening sessions, so a late result from one you already stopped never touches the next.
+    private var sessionNumber = 0
     /// True once the microphone is really live, which is when the logo turns red.
     private var micLive = false {
         didSet { updateLogo() }
@@ -46,7 +48,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         logo.menu = makeMenu()
         setUpMenuBar()
         if !AXIsProcessTrusted() { Inserter.askForAccess() }
-        Listener.requestPermissions { _ in }
+        listener.localeID = UserDefaults.standard.string(forKey: "speechLocale") ?? ""
+        listener.onStatus = { [weak self] note in
+            guard let self else { return }
+            self.panel.show(status: note, body: "", near: self.anchorNearLogo)
+            self.panel.hide(after: 20)
+        }
+        Listener.requestPermissions { [weak self] _ in self?.listener.warmUp() } // load the speech model now
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) {
+            [weak self] _ in
+            self?.listener.localeID = UserDefaults.standard.string(forKey: "speechLocale") ?? ""
+        }
         // Watch for Accessibility being turned on, so the logo's warning dot goes away without a restart.
         accessTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.updateLogo() }
         updateLogo()
@@ -143,6 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func startListening() {
+        sessionNumber += 1
         micLive = false
         phase = .listening
         listener.hints = store.dictionary.terms
@@ -175,11 +188,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self, self.phase == .listening else { return }
             self.micLive = true
         }
-        listener.onStatus = { [weak self] note in
-            guard let self else { return }
-            self.panel.show(status: note, body: "", near: self.anchorNearLogo)
-            self.panel.hide(after: 20)
-        }
         listener.start { [weak self] problem in
             guard let self else { return }
             self.phase = .idle
@@ -192,6 +200,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func stopListening() {
         guard phase == .listening else { return }
         micLive = false
+        if let typer = liveTyper, !rewriteAfterStop, !revising {
+            // Instant stop: the circle goes grey now and you can click again right away. The last word or two
+            // are firmed up in the background and fixed in place, unless you've already started talking again.
+            liveTyper = nil
+            let mine = sessionNumber
+            finish()
+            listener.stop { [weak self] heard in
+                guard let self, self.sessionNumber == mine else { return }
+                let text = self.store.dictionary.apply(heard).trimmingCharacters(in: .whitespacesAndNewlines)
+                if text.isEmpty {
+                    if typer.typed.isEmpty { self.note("Didn't catch that. Click the circle and speak.") }
+                    return
+                }
+                typer.update(to: text)
+            }
+            return
+        }
         phase = .drafting
         listener.stop { [weak self] heard in self?.heard(heard) }
     }

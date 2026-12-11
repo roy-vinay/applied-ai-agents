@@ -28,6 +28,8 @@ final class PreviewPanel {
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 100),
                         styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
         panel.isFloatingPanel = true
+        // Only you see it: left out of screenshots, screen recordings and screen sharing.
+        panel.sharingType = ProcessInfo.processInfo.environment["VOICECURSOR_SHAREABLE"] == "1" ? .readOnly : .none
         panel.level = .popUpMenu
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = true

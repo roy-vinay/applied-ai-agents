@@ -39,6 +39,11 @@ cursor stays exactly where you left it.
 If you'd rather see the draft first, turn on **Show the draft before typing it** in Settings. Then you get
 Insert, Change it, My exact words and Discard buttons.
 
+The circle is only for you: it's left out of screenshots, screen recordings and screen sharing.
+
+**Hindi and English:** in Settings, pick *English (India)* to keep Hindi words you mix into English sentences, or
+*Hindi* to write in Devanagari. Apple's on-device speech models listen in one language at a time.
+
 Right-click the logo for Settings, or to move it back to the side of the screen. An orange dot on the logo means
 Accessibility isn't on yet: without it macOS won't let VoiceCursor type into other apps, so it copies the text and
 asks you to press ⌘V instead.
